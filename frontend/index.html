@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DevScope — Developer Profile Analyzer</title>
+    <meta name="description" content="Analyze developer profiles across LeetCode and HackerRank. Get instant scoring, risk analysis, and recruiter-ready summaries." />
+    <meta name="api-base-url" content="http://127.0.0.1:8000" />
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="assets/icons/devscope-favicon.ico?v=1" />
+    <link rel="shortcut icon" type="image/x-icon" href="assets/icons/devscope-favicon.ico?v=1" />
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        surface: {
+                            900: '#0a0a1a',
+                            800: '#111128',
+                            700: '#1a1a3e',
+                            600: '#252552',
+                        },
+                        accent: {
+                            DEFAULT: '#6366f1',
+                            light: '#a78bfa',
+                            glow: '#818cf8',
+                        },
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'Segoe UI', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+                    },
+                },
+            },
+        };
+    </script>
+
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="css/styles.css" />
+
+    <style>
+        /* ── Animated gradient background ─────────── */
+        .bg-animated-gradient {
+            background: linear-gradient(-45deg,
+                #0a0a1a, #111128, #1a1040, #0d1f3c, #0a0a1a);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+        }
+        @keyframes gradientShift {
+            0%   { background-position: 0% 50%; }
+            50%  { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* ── Floating particles ───────────────────── */
+        .particle {
+            position: fixed;
+            border-radius: 50%;
+            pointer-events: none;
+            opacity: 0.15;
+            animation: float linear infinite;
+        }
+        @keyframes float {
+            0%   { transform: translateY(100vh) scale(0); opacity: 0; }
+            10%  { opacity: 0.15; }
+            90%  { opacity: 0.15; }
+            100% { transform: translateY(-10vh) scale(1); opacity: 0; }
+        }
+
+        /* ── Glassmorphism card ───────────────────── */
+        .glass {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+        }
+
+        /* ── Input focus glow ─────────────────────── */
+        .input-glow:focus {
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.35);
+            border-color: #6366f1;
+        }
+
+        /* ── Button shimmer ───────────────────────── */
+        .btn-shimmer {
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-shimmer::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(
+                to right,
+                transparent 0%,
+                rgba(255,255,255,0.1) 50%,
+                transparent 100%
+            );
+            transform: rotate(30deg);
+            animation: shimmer 3s ease-in-out infinite;
+        }
+        @keyframes shimmer {
+            0%   { transform: translateX(-100%) rotate(30deg); }
+            100% { transform: translateX(100%) rotate(30deg); }
+        }
+
+        /* ── Spinner ──────────────────────────────── */
+        .spinner {
+            border: 3px solid rgba(255,255,255,0.1);
+            border-top-color: #6366f1;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 0.7s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* ── Pulse ring on logo ───────────────────── */
+        .pulse-ring {
+            animation: pulseRing 2.5s ease-out infinite;
+        }
+        @keyframes pulseRing {
+            0%   { box-shadow: 0 0 0 0 rgba(99,102,241,0.5); }
+            70%  { box-shadow: 0 0 0 15px rgba(99,102,241,0); }
+            100% { box-shadow: 0 0 0 0 rgba(99,102,241,0); }
+        }
+
+        /* ── Fade-in on load ──────────────────────── */
+        .fade-in-up {
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeInUp 0.6s ease forwards;
+        }
+        @keyframes fadeInUp {
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+
+<body class="bg-animated-gradient min-h-screen text-slate-100 font-sans antialiased">
+
+    <!-- ── Ambient Particles ──────────────────────── -->
+    <div id="particles" aria-hidden="true"></div>
+
+    <!-- ── Main Container ─────────────────────────── -->
+    <main class="relative z-10 flex items-center justify-center min-h-screen px-4 py-10 sm:px-6 lg:px-8">
+        <div class="w-full max-w-lg fade-in-up" style="animation-delay: 0.1s;">
+
+            <!-- ── Logo & Branding ────────────────── -->
+            <div class="text-center mb-8 sm:mb-10">
+                <!-- Logo image (clickable) -->
+                <a href="index.html" class="inline-block mb-4 sm:mb-5">
+                    <img src="assets/images/devscope-logo.png" alt="DevScope Logo"
+                         class="h-10 sm:h-12 lg:h-[60px] w-auto mx-auto object-contain
+                                drop-shadow-lg" />
+                </a>
+
+                <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight
+                           bg-gradient-to-r from-white via-slate-200 to-accent-light
+                           bg-clip-text text-transparent">
+                    DevScope
+                </h1>
+                <p class="mt-2 text-sm sm:text-base text-slate-400 max-w-xs mx-auto leading-relaxed">
+                    Instant developer profiling &amp; scoring across coding platforms
+                </p>
+            </div>
+
+            <!-- ── Analysis Form Card ─────────────── -->
+            <form id="analyze-form" novalidate
+                  class="glass rounded-2xl p-6 sm:p-8 space-y-5 shadow-xl shadow-black/30
+                         transition-all duration-300 hover:shadow-indigo-500/10">
+
+
+                <!-- LeetCode URL -->
+                <div>
+                    <label for="leetcode_url"
+                           class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                        LeetCode Profile URL
+                    </label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none">
+                            <svg class="w-4 h-4 text-amber-400/70" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M13.483 0a1.374 1.374 0 0 0-.961.438L7.116 6.226l-3.854 4.126a1.373 1.373 0 0 0 0 1.81l4.1 4.39 5.4 5.78a1.374 1.374 0 0 0 1.922.062l.085-.078 5.17-5.53 4.1-4.39a1.373 1.373 0 0 0 0-1.81l-9.595-10.27A1.374 1.374 0 0 0 13.483 0z"/>
+                            </svg>
+                        </span>
+                        <input type="url" id="leetcode_url" name="leetcode_url"
+                               placeholder="https://leetcode.com/u/username"
+                               class="input-glow w-full rounded-xl bg-white/5 border border-white/10
+                                      pl-10 pr-4 py-3 text-sm sm:text-base text-slate-100
+                                      placeholder-slate-500 outline-none
+                                      transition-all duration-200" />
+                    </div>
+                </div>
+
+                <!-- HackerRank URL -->
+                <div>
+                    <label for="hackerrank_url"
+                           class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                        HackerRank Profile URL
+                    </label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none">
+                            <svg class="w-4 h-4 text-emerald-400/70" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M12 0c1.025 0 9.428 4.5 9.428 6v12c0 1.5-8.403 6-9.428 6-1.025 0-9.428-4.5-9.428-6V6c0-1.5 8.403-6 9.428-6zm0 2.16C11.21 2.16 4.287 5.88 4.287 6.72v10.56c0 .84 6.923 4.56 7.713 4.56s7.713-3.72 7.713-4.56V6.72c0-.84-6.923-4.56-7.713-4.56z"/>
+                            </svg>
+                        </span>
+                        <input type="url" id="hackerrank_url" name="hackerrank_url"
+                               placeholder="https://www.hackerrank.com/profile/username"
+                               class="input-glow w-full rounded-xl bg-white/5 border border-white/10
+                                      pl-10 pr-4 py-3 text-sm sm:text-base text-slate-100
+                                      placeholder-slate-500 outline-none
+                                      transition-all duration-200" />
+                    </div>
+                </div>
+
+                <!-- Validation hint -->
+                <p class="text-xs text-slate-500 -mt-1">
+                    Enter at least one platform URL to begin analysis.
+                </p>
+
+                <!-- Error Message Area -->
+                <div id="error-area" role="alert" aria-live="polite"
+                     class="hidden items-start gap-2 rounded-xl bg-red-500/10 border border-red-500/20
+                            px-4 py-3 text-sm text-red-300">
+                    <svg class="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor"
+                         stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                              d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+                    </svg>
+                    <span id="error-text"></span>
+                </div>
+
+                <!-- Analyze Button -->
+                <button type="submit" id="analyze-btn"
+                        class="btn-shimmer w-full flex items-center justify-center gap-2
+                               rounded-xl bg-gradient-to-r from-accent to-purple-600
+                               px-6 py-3.5 text-sm sm:text-base font-semibold text-white
+                               shadow-lg shadow-indigo-500/25
+                               hover:shadow-indigo-500/40 hover:scale-[1.02]
+                               active:scale-[0.98]
+                               transition-all duration-200
+                               disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100">
+                    <!-- Default state -->
+                    <span id="btn-label">Analyze Profile</span>
+                    <!-- Loading state (hidden by default) -->
+                    <span id="btn-loading" class="hidden items-center gap-2">
+                        <span class="spinner"></span>
+                        Analyzing…
+                    </span>
+                </button>
+            </form>
+
+            <!-- ── Bulk Upload Link ──────────────── -->
+            <div class="mt-4 text-center">
+                <a href="bulk.html"
+                   class="inline-flex items-center gap-1.5 text-xs text-accent-light/60 hover:text-accent-light transition-colors group">
+                    <svg class="w-3.5 h-3.5 opacity-60 group-hover:opacity-100 transition-opacity" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
+                    </svg>
+                    Bulk CSV Upload — analyze multiple profiles
+                </a>
+            </div>
+
+            <!-- ── Footer ─────────────────────────── -->
+            <p class="mt-6 text-center text-xs text-slate-600">
+                DevScope &bull; No data stored &bull; Open-source analysis engine
+            </p>
+
+        </div>
+    </main>
+
+    <!-- ── Particle Generator ─────────────────────── -->
+    <script>
+        (function createParticles() {
+            const container = document.getElementById('particles');
+            const count = window.innerWidth < 640 ? 6 : 12;
+            for (let i = 0; i < count; i++) {
+                const p = document.createElement('div');
+                p.classList.add('particle');
+                const size = Math.random() * 4 + 2;
+                p.style.width = size + 'px';
+                p.style.height = size + 'px';
+                p.style.left = Math.random() * 100 + '%';
+                p.style.background = Math.random() > 0.5
+                    ? 'rgba(99,102,241,0.6)'
+                    : 'rgba(167,139,250,0.5)';
+                p.style.animationDuration = (Math.random() * 15 + 10) + 's';
+                p.style.animationDelay = (Math.random() * 10) + 's';
+                container.appendChild(p);
+            }
+        })();
+    </script>
+
+    <!-- ── Form Logic ─────────────────────────────── -->
+    <script src="js/api.js"></script>
+
+</body>
+</html>

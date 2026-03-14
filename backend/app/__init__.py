@@ -1,0 +1,1 @@
+"""DevScope — App Package"""

@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DevScope — Bulk Analysis</title>
+    <meta name="description" content="Upload a CSV to analyze multiple developer profiles at once. Get instant scoring, ranking, and risk analysis." />
+    <meta name="api-base-url" content="http://127.0.0.1:8000" />
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="assets/icons/devscope-favicon.ico?v=1" />
+    <link rel="shortcut icon" type="image/x-icon" href="assets/icons/devscope-favicon.ico?v=1" />
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        surface: {
+                            900: '#0a0a1a',
+                            800: '#111128',
+                            700: '#1a1a3e',
+                            600: '#252552',
+                        },
+                        accent: {
+                            DEFAULT: '#6366f1',
+                            light: '#a78bfa',
+                            glow: '#818cf8',
+                        },
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'Segoe UI', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+                    },
+                },
+            },
+        };
+    </script>
+
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="css/styles.css" />
+
+    <style>
+        /* ── Animated gradient background ─────────── */
+        .bg-animated-gradient {
+            background: linear-gradient(-45deg,
+                #0a0a1a, #111128, #1a1040, #0d1f3c, #0a0a1a);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+        }
+        @keyframes gradientShift {
+            0%   { background-position: 0% 50%; }
+            50%  { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* ── Glassmorphism card ───────────────────── */
+        .glass {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+        }
+
+        /* ── Fade-in on load ──────────────────────── */
+        .fade-in-up {
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeInUp 0.6s ease forwards;
+        }
+        @keyframes fadeInUp {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ── Drop zone ────────────────────────────── */
+        .drop-zone {
+            border: 2px dashed rgba(99, 102, 241, 0.3);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .drop-zone:hover,
+        .drop-zone.drag-over {
+            border-color: #6366f1;
+            background: rgba(99, 102, 241, 0.08);
+        }
+
+        /* ── Sortable header ─────────────────────── */
+        .sort-header {
+            cursor: pointer;
+            user-select: none;
+            transition: color 0.2s;
+        }
+        .sort-header:hover {
+            color: #a78bfa;
+        }
+        .sort-header .sort-icon {
+            opacity: 0.3;
+            transition: opacity 0.2s;
+        }
+        .sort-header.active .sort-icon {
+            opacity: 1;
+            color: #6366f1;
+        }
+
+        /* ── Progress bar ─────────────────────────── */
+        .progress-bar-inner {
+            transition: width 0.4s ease;
+        }
+
+        /* ── Spinner ──────────────────────────────── */
+        .spinner {
+            border: 3px solid rgba(255,255,255,0.1);
+            border-top-color: #6366f1;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 0.7s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* ── Risk badges ──────────────────────────── */
+        .badge-low      { background: rgba(34,197,94,0.15);  color: #4ade80; }
+        .badge-medium   { background: rgba(245,158,11,0.15); color: #fbbf24; }
+        .badge-high     { background: rgba(249,115,22,0.15); color: #fb923c; }
+        .badge-critical { background: rgba(239,68,68,0.15);  color: #f87171; }
+
+        /* ── Mode badges ──────────────────────────── */
+        .badge-merged     { background: rgba(99,102,241,0.15);  color: #818cf8; }
+        .badge-single     { background: rgba(99,102,241,0.10);  color: #a5b4fc; }
+        .badge-comparison { background: rgba(245,158,11,0.15);  color: #fbbf24; }
+
+        /* ── Performance badge colors ─────────────── */
+        .badge-elite    { background: linear-gradient(135deg, rgba(255,215,0,0.18), rgba(251,191,36,0.12)); color: #fbbf24; border: 1px solid rgba(251,191,36,0.25); }
+        .badge-top      { background: rgba(99,102,241,0.15);  color: #818cf8; border: 1px solid rgba(99,102,241,0.2); }
+        .badge-strong   { background: rgba(34,197,94,0.12);   color: #4ade80; border: 1px solid rgba(34,197,94,0.2); }
+        .badge-average  { background: rgba(148,163,184,0.12); color: #94a3b8; border: 1px solid rgba(148,163,184,0.15); }
+        .badge-needs    { background: rgba(239,68,68,0.12);   color: #f87171; border: 1px solid rgba(239,68,68,0.18); }
+
+        /* ── View button ──────────────────────────── */
+        .btn-view {
+            background: linear-gradient(135deg, rgba(99,102,241,0.2), rgba(139,92,246,0.2));
+            border: 1px solid rgba(99,102,241,0.3);
+            transition: all 0.2s;
+        }
+        .btn-view:hover {
+            background: linear-gradient(135deg, rgba(99,102,241,0.4), rgba(139,92,246,0.4));
+            border-color: #6366f1;
+            transform: translateY(-1px);
+        }
+
+        /* ── Score ring (mini) ────────────────────── */
+        .score-ring-mini {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 12px;
+        }
+    </style>
+</head>
+
+<body class="bg-animated-gradient min-h-screen text-slate-100 font-sans antialiased">
+
+    <!-- ── Main Container ─────────────────────────── -->
+    <main class="relative z-10 min-h-screen px-4 py-8 sm:px-6 lg:px-8">
+        <div class="max-w-6xl mx-auto">
+
+            <!-- ── Header ─────────────────────────── -->
+            <div class="text-center mb-8 fade-in-up">
+                <a href="index.html" class="inline-block mb-3">
+                    <img src="assets/images/devscope-logo.png" alt="DevScope Logo"
+                         class="h-10 sm:h-12 w-auto mx-auto object-contain drop-shadow-lg" />
+                </a>
+                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight
+                           bg-gradient-to-r from-white via-slate-200 to-accent-light
+                           bg-clip-text text-transparent">
+                    Bulk Analysis
+                </h1>
+                <p class="mt-1 text-sm text-slate-400">
+                    Upload a CSV to analyze multiple profiles at once
+                </p>
+                <a href="index.html" class="inline-block mt-2 text-xs text-accent-light/70 hover:text-accent-light transition-colors">
+                    ← Back to single analysis
+                </a>
+            </div>
+
+            <!-- ── Upload Card ────────────────────── -->
+            <div id="upload-section" class="glass rounded-2xl p-6 sm:p-8 shadow-xl shadow-black/30 max-w-lg mx-auto mb-8 fade-in-up" style="animation-delay:0.15s;">
+                <form id="bulk-form" novalidate>
+                    <!-- Drop Zone -->
+                    <div id="drop-zone" class="drop-zone rounded-xl p-8 text-center mb-4">
+                        <svg class="w-10 h-10 mx-auto mb-3 text-accent/60" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
+                        </svg>
+                        <p class="text-sm text-slate-300 mb-1">Drag & drop your CSV file here</p>
+                        <p class="text-xs text-slate-500">or click to browse</p>
+                        <input type="file" id="csv-file" accept=".csv" class="hidden" />
+                    </div>
+
+                    <!-- File Info -->
+                    <div id="file-info" class="hidden flex items-center gap-3 bg-white/5 rounded-xl px-4 py-3 mb-4">
+                        <svg class="w-5 h-5 text-emerald-400 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15" />
+                        </svg>
+                        <span id="file-name" class="text-sm text-slate-300 truncate"></span>
+                        <button type="button" id="clear-file" class="ml-auto text-slate-500 hover:text-red-400 transition-colors text-xs">✕</button>
+                    </div>
+
+                    <!-- CSV Format Hint -->
+                    <div class="bg-white/[0.03] rounded-lg px-4 py-3 mb-4">
+                        <p class="text-xs text-slate-400 font-semibold uppercase tracking-wider mb-1">CSV Format</p>
+                        <code class="text-[11px] text-accent-light/80 block">leetcode_url,hackerrank_url</code>
+                        <code class="text-[11px] text-slate-500 block">https://leetcode.com/u/user1,https://hackerrank.com/profile/user1</code>
+                    </div>
+
+                    <!-- Error Area -->
+                    <div id="error-area" role="alert" class="hidden items-start gap-2 rounded-xl bg-red-500/10 border border-red-500/20 px-4 py-3 text-sm text-red-300 mb-4">
+                        <svg class="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+                        </svg>
+                        <span id="error-text"></span>
+                    </div>
+
+                    <!-- Upload Button -->
+                    <button type="submit" id="upload-btn"
+                            class="w-full flex items-center justify-center gap-2
+                                   rounded-xl bg-gradient-to-r from-accent to-purple-600
+                                   px-6 py-3.5 text-sm sm:text-base font-semibold text-white
+                                   shadow-lg shadow-indigo-500/25
+                                   hover:shadow-indigo-500/40 hover:scale-[1.02]
+                                   active:scale-[0.98]
+                                   transition-all duration-200
+                                   disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100">
+                        <span id="btn-label">Upload & Analyze</span>
+                        <span id="btn-loading" class="hidden items-center gap-2">
+                            <span class="spinner"></span>
+                            Processing…
+                        </span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- ── Progress Section (hidden by default) ── -->
+            <div id="progress-section" class="hidden max-w-lg mx-auto mb-8 fade-in-up">
+                <div class="glass rounded-2xl p-6">
+                    <div class="flex items-center gap-3 mb-3">
+                        <span class="spinner"></span>
+                        <span id="progress-text" class="text-sm text-slate-300">Analyzing profiles…</span>
+                    </div>
+                    <div class="w-full bg-white/10 rounded-full h-2 overflow-hidden">
+                        <div id="progress-bar" class="progress-bar-inner h-full bg-gradient-to-r from-accent to-purple-500 rounded-full" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Results Section (hidden by default) ── -->
+            <div id="results-section" class="hidden fade-in-up">
+                <!-- Stats Row -->
+                <div class="grid grid-cols-3 gap-4 mb-6 max-w-lg mx-auto">
+                    <div class="glass rounded-xl p-4 text-center">
+                        <p class="text-2xl font-bold text-white" id="stat-total">0</p>
+                        <p class="text-xs text-slate-400 mt-1">Total Rows</p>
+                    </div>
+                    <div class="glass rounded-xl p-4 text-center">
+                        <p class="text-2xl font-bold text-emerald-400" id="stat-processed">0</p>
+                        <p class="text-xs text-slate-400 mt-1">Processed</p>
+                    </div>
+                    <div class="glass rounded-xl p-4 text-center">
+                        <p class="text-2xl font-bold text-red-400" id="stat-failed">0</p>
+                        <p class="text-xs text-slate-400 mt-1">Failed</p>
+                    </div>
+                </div>
+
+                <!-- Toolbar: Filters + Export + Shortlist -->
+                <div class="glass rounded-2xl p-4 mb-4 flex flex-wrap items-center gap-3">
+                    <!-- Min Score -->
+                    <div class="flex items-center gap-1.5">
+                        <label class="text-xs text-slate-400">Min Score</label>
+                        <input type="number" id="filter-min-score" min="0" max="100" value="0" step="5"
+                            class="w-16 px-2 py-1 text-xs rounded-lg bg-white/5 border border-white/10
+                                   text-slate-200 focus:border-accent focus:outline-none" />
+                    </div>
+                    <!-- Risk -->
+                    <div class="flex items-center gap-1.5">
+                        <label class="text-xs text-slate-400">Risk</label>
+                        <select id="filter-risk"
+                            class="px-2 py-1 text-xs rounded-lg bg-white/5 border border-white/10
+                                   text-slate-200 focus:border-accent focus:outline-none">
+                            <option value="all">All</option>
+                            <option value="low">Low</option>
+                            <option value="medium">Medium</option>
+                            <option value="high">High</option>
+                            <option value="critical">Critical</option>
+                        </select>
+                    </div>
+                    <!-- Badge -->
+                    <div class="flex items-center gap-1.5">
+                        <label class="text-xs text-slate-400">Badge</label>
+                        <select id="filter-badge"
+                            class="px-2 py-1 text-xs rounded-lg bg-white/5 border border-white/10
+                                   text-slate-200 focus:border-accent focus:outline-none">
+                            <option value="all">All</option>
+                            <option value="Elite Performer">Elite</option>
+                            <option value="Top Performer">Top</option>
+                            <option value="Strong Performer">Strong</option>
+                            <option value="Average Performer">Average</option>
+                            <option value="Needs Improvement">Needs Improvement</option>
+                        </select>
+                    </div>
+                    <!-- Min Identity Confidence -->
+                    <div class="flex items-center gap-1.5">
+                        <label class="text-xs text-slate-400">Min Conf</label>
+                        <input type="number" id="filter-min-confidence" min="0" max="100" value="0" step="10"
+                            class="w-16 px-2 py-1 text-xs rounded-lg bg-white/5 border border-white/10
+                                   text-slate-200 focus:border-accent focus:outline-none" />
+                    </div>
+
+                    <div class="ml-auto flex items-center gap-3">
+                        <!-- Shortlist Toggle -->
+                        <label class="flex items-center gap-1.5 cursor-pointer select-none">
+                            <input type="checkbox" id="filter-shortlist" class="accent-amber-400 w-3.5 h-3.5" />
+                            <span class="text-xs text-amber-400">⭐ Shortlisted Only</span>
+                        </label>
+                        <!-- Export Excel -->
+                        <button id="btn-export-excel"
+                            class="px-4 py-1.5 rounded-lg text-xs font-semibold
+                                   bg-emerald-600 hover:bg-emerald-500 text-white transition-all duration-200
+                                   shadow-lg shadow-emerald-500/20 flex items-center gap-1.5">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                            </svg>
+                            Export Excel
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Results Table -->
+                <div class="glass rounded-2xl overflow-hidden shadow-xl shadow-black/30">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead>
+                                <tr class="border-b border-white/10">
+                                    <th class="sort-header px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-400" data-sort="rank">
+                                        Rank <span class="sort-icon">↕</span>
+                                    </th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-400">
+                                        Candidate
+                                    </th>
+                                    <th class="sort-header px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-slate-400" data-sort="score">
+                                        Score <span class="sort-icon">↕</span>
+                                    </th>
+                                    <th class="sort-header px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-slate-400" data-sort="percentile">
+                                        Percentile <span class="sort-icon">↕</span>
+                                    </th>
+                                    <th class="sort-header px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-slate-400" data-sort="badge">
+                                        Badge <span class="sort-icon">↕</span>
+                                    </th>
+                                    <th class="sort-header px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-slate-400" data-sort="risk">
+                                        Risk <span class="sort-icon">↕</span>
+                                    </th>
+                                    <th class="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-amber-400 w-10" title="Shortlist">
+                                        ⭐
+                                    </th>
+                                    <th class="sort-header px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-400" data-sort="mode">
+                                        Mode <span class="sort-icon">↕</span>
+                                    </th>
+                                    <th class="sort-header px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-slate-400" data-sort="recommendation">
+                                        Rec <span class="sort-icon">↕</span>
+                                    </th>
+                                    <th class="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-slate-400">
+                                        Action
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody id="results-body">
+                                <!-- Rows injected by bulk.js -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Upload Another -->
+                <div class="text-center mt-6">
+                    <button id="reset-btn"
+                            class="text-sm text-accent-light/70 hover:text-accent-light transition-colors">
+                        ↻ Upload another CSV
+                    </button>
+                </div>
+            </div>
+
+            <!-- ── Footer ─────────────────────────── -->
+            <p class="mt-8 text-center text-xs text-slate-600">
+                DevScope &bull; Bulk Analysis &bull; No data stored
+            </p>
+
+        </div>
+    </main>
+
+    <!-- ── Bulk Logic ──────────────────────────────── -->
+    <script src="js/bulk.js"></script>
+
+</body>
+</html>
